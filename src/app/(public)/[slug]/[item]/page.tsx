@@ -30,11 +30,11 @@ import { EducationDetail } from '@/components/pagedetail/education-detail';
 import { AchievementDetail } from '@/components/pagedetail/achievement-detail';
 import { OG_IMAGE_PATH, SITE_OWNER } from '@/lib/site';
 
-export const revalidate = 600;
+export const dynamic = 'force-dynamic';
 
 // Vercel kills a function at its duration limit. The API client allows a 20s
 // timeout to survive a backend cold start, so this route needs headroom above
-// that on the rare render that misses the cache.
+// that when reading directly from the backend.
 export const maxDuration = 30;
 
 interface Props {

@@ -2,18 +2,10 @@
 //  lib/api.ts — Typed fetch client for the portfolio backend
 //  Base URL: NEXT_PUBLIC_API_URL (env)
 //
-//  CACHING — ISR + on-demand invalidation.
-//  Public reads are cached and tagged. Two things invalidate them:
-//    1. The time window below (a safety net).
-//    2. An admin save, which POSTs /api/revalidate and calls
-//       revalidateTag — so an edit is live on the next request,
-//       with no window to wait out.
-//
-//  This matters for more than freshness. The backend runs on Cloud
-//  Run with min-instances=0 and Neon autosuspends, so a cold start
-//  measured 16.9s end-to-end. Serving a cached render means visitors
-//  never wait on that — the origin wakes in the background instead
-//  of blocking the page.
+//  All public reads are uncached (`cache: 'no-store'`) — every
+//  request hits the live API so CMS edits are immediately visible,
+//  matching the live data behavior of the admin side.
+//  Server Components are preserved for SEO.
 //
 //  Graceful fallback: try/catch returns null on error so the
 //  app still compiles & runs with empty states if API is down.
@@ -135,7 +127,7 @@ const RETRY_BACKOFF_MS = 500;
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function apiFetch<T>(path: string, tags: CacheTag[]): Promise<T | null> {
+async function apiFetch<T>(path: string, _tags?: CacheTag[]): Promise<T | null> {
   for (let retry = 0; retry <= MAX_5XX_RETRIES; retry++) {
     // Abort the request if the backend hangs past the timeout.
     const controller = new AbortController();
@@ -143,9 +135,9 @@ async function apiFetch<T>(path: string, tags: CacheTag[]): Promise<T | null> {
 
     try {
       const res = await fetch(`${BASE_URL}${path}`, {
-        // Cached and tagged — invalidated by an admin save via
-        // /api/revalidate, or by the window as a backstop.
-        next: { revalidate: REVALIDATE_SECONDS, tags },
+        // Never cached — read straight from the live API on every request so
+        // CMS edits are immediately visible, matching the live admin behavior.
+        cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
       });
@@ -168,11 +160,16 @@ async function apiFetch<T>(path: string, tags: CacheTag[]): Promise<T | null> {
       return envelope.data;
     } catch (err) {
       clearTimeout(timer);
-      // Timeout (abort) or network failure. No retry — we have already spent
-      // the full timeout, and retrying would exceed the function budget.
-      // Returning null lets the page render its empty state; the stale
-      // cached copy keeps serving visitors in the meantime.
-      console.warn(`[api] fetch failed for ${path}:`, (err as Error).message);
+      const isTimeout = controller.signal.aborted;
+      // If this was a fast network failure (e.g. ECONNREFUSED during backend startup or hot reload),
+      // retry once before giving up so startup races don't fail immediately.
+      if (!isTimeout && retry < MAX_5XX_RETRIES) {
+        await delay(RETRY_BACKOFF_MS);
+        continue;
+      }
+      const cause = (err as { cause?: { code?: string; message?: string } })?.cause;
+      const detail = cause?.code ? `${(err as Error).message} (${cause.code})` : (err as Error).message;
+      console.warn(`[api] fetch failed for ${path}:`, detail);
       return null;
     }
   }
