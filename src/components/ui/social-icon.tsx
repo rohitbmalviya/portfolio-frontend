@@ -3,8 +3,8 @@
 // ============================================================
 //  SocialIcon — DYNAMIC brand & contact icon component.
 //
-//  1. Built-in contact utilities (email, phone, resume, website)
-//     render their respective Lucide icons.
+//  1. Built-in contact utilities (email, phone, resume, website,
+//     and linkedin) render their respective Lucide icons.
 //  2. All other link types are fetched directly by their slug
 //     from Simple Icons CDN (https://cdn.simpleicons.org/<slug>).
 //  3. NO aliases are used.
@@ -21,38 +21,15 @@ export { socialSlug } from '@/lib/social-slug';
 // Module-level cache: slug → cleaned SVG markup (or null when 404 / absent)
 const iconCache = new Map<string, string | null>();
 
-export interface SocialIconProps {
-  type?: string | null;
-  size?: number | string;
-  className?: string;
-}
-
-export function SocialIcon({
-  type,
-  size = 16,
+function DynamicSimpleIcon({
+  slug,
+  size,
   className,
-}: SocialIconProps) {
-  const normalized = (type ?? '').trim().toLowerCase();
-
-  // 1. Built-in contact actions & platforms not on Simple Icons CDN
-  if (normalized === 'email') {
-    return <Mail size={size} className={className} aria-hidden="true" />;
-  }
-  if (normalized === 'phone') {
-    return <Phone size={size} className={className} aria-hidden="true" />;
-  }
-  if (normalized === 'resume') {
-    return <FileText size={size} className={className} aria-hidden="true" />;
-  }
-  if (normalized === 'website') {
-    return <Globe size={size} className={className} aria-hidden="true" />;
-  }
-  if (normalized === 'linkedin') {
-    return <Linkedin size={size} className={className} aria-hidden="true" />;
-  }
-
-  // 2. Direct slug from type (no aliases)
-  const slug = socialSlug(normalized);
+}: {
+  slug: string;
+  size: number | string;
+  className?: string;
+}) {
   const [svg, setSvg] = useState<string | null>(() =>
     slug ? iconCache.get(slug) ?? null : null,
   );
@@ -132,4 +109,39 @@ export function SocialIcon({
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
+}
+
+export interface SocialIconProps {
+  type?: string | null;
+  size?: number | string;
+  className?: string;
+}
+
+export function SocialIcon({
+  type,
+  size = 16,
+  className,
+}: SocialIconProps) {
+  const normalized = (type ?? '').trim().toLowerCase();
+
+  // 1. Built-in contact actions & platforms not on Simple Icons CDN
+  if (normalized === 'email') {
+    return <Mail size={size} className={className} aria-hidden="true" />;
+  }
+  if (normalized === 'phone') {
+    return <Phone size={size} className={className} aria-hidden="true" />;
+  }
+  if (normalized === 'resume') {
+    return <FileText size={size} className={className} aria-hidden="true" />;
+  }
+  if (normalized === 'website') {
+    return <Globe size={size} className={className} aria-hidden="true" />;
+  }
+  if (normalized === 'linkedin') {
+    return <Linkedin size={size} className={className} aria-hidden="true" />;
+  }
+
+  // 2. Direct slug from type (no aliases)
+  const slug = socialSlug(normalized);
+  return <DynamicSimpleIcon slug={slug} size={size} className={className} />;
 }
