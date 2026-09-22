@@ -7,25 +7,13 @@ import {
   Mail,
   Download,
   MapPin,
-  ExternalLink,
 } from 'lucide-react';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { LinkButton } from '@/components/ui/button';
 import { ContactForm } from './contact-form';
-import { CONTACT_LINK_ICON_MAP } from '@/lib/contact-link-types';
+import { SocialIcon } from '@/components/ui/social-icon';
 import { getSiteSettings } from '@/lib/api';
 import type { ContactData } from '@/lib/types';
-import type { LucideIcon } from 'lucide-react';
-
-// ── Legacy social icon map (backward-compat with data.socials) ─
-
-/** Kept for backward-compat with legacy `data.socials` key names */
-const LEGACY_SOCIAL_ICONS: Record<string, LucideIcon> = {
-  github:   CONTACT_LINK_ICON_MAP['github']   ?? ExternalLink,
-  linkedin: CONTACT_LINK_ICON_MAP['linkedin'] ?? ExternalLink,
-  twitter:  CONTACT_LINK_ICON_MAP['twitter']  ?? ExternalLink,
-  email:    Mail,
-};
 
 function getLinkHref(type: string, value: string): string {
   if (type === 'email') return `mailto:${value}`;
@@ -118,7 +106,6 @@ export async function ContactSection({ data, sectionNumber }: ContactSectionProp
           {hasNewLinks && nonEmailLinks.length > 0 ? (
             <div className="flex flex-wrap items-center gap-5">
               {nonEmailLinks.map((link, i) => {
-                const Icon: LucideIcon = CONTACT_LINK_ICON_MAP[link.type] ?? ExternalLink;
                 const href = getLinkHref(link.type, link.value);
                 const external = isExternalHref(link.type);
                 // Show the raw value for phone, friendly label for resume, type name for URLs
@@ -135,7 +122,7 @@ export async function ContactSection({ data, sectionNumber }: ContactSectionProp
                     aria-label={link.type.charAt(0).toUpperCase() + link.type.slice(1)}
                     className="text-[--muted] hover:text-[--accent] transition-colors duration-150 flex items-center gap-2 font-mono text-[13px]"
                   >
-                    <Icon size={16} aria-hidden="true" />
+                    <SocialIcon type={link.type} size={16} />
                     {label}
                   </a>
                 );
@@ -146,8 +133,6 @@ export async function ContactSection({ data, sectionNumber }: ContactSectionProp
             <div className="flex items-center gap-5">
               {Object.entries(data.socials).map(([key, href]) => {
                 if (!href) return null;
-                const Icon: LucideIcon =
-                  LEGACY_SOCIAL_ICONS[key.toLowerCase()] ?? Mail;
                 return (
                   <a
                     key={key}
@@ -157,7 +142,7 @@ export async function ContactSection({ data, sectionNumber }: ContactSectionProp
                     aria-label={key.charAt(0).toUpperCase() + key.slice(1)}
                     className="text-[--muted] hover:text-[--accent] transition-colors duration-150 flex items-center gap-2 font-mono text-[13px]"
                   >
-                    <Icon size={16} aria-hidden="true" />
+                    <SocialIcon type={key} size={16} />
                     {key}
                   </a>
                 );
