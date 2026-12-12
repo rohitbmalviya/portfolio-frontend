@@ -13,8 +13,6 @@ import { getPage } from '@/lib/api';
 import { OG_IMAGE_PATH } from '@/lib/site';
 import { SectionRenderer } from '@/components/sections/section-renderer';
 
-export const dynamic = 'force-dynamic';
-
 // Vercel kills a function at its duration limit. The API client allows a 20s
 // timeout to survive a backend cold start, so this route needs headroom above
 // that when reading directly from the backend.

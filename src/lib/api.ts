@@ -2,9 +2,9 @@
 //  lib/api.ts — Typed fetch client for the portfolio backend
 //  Base URL: NEXT_PUBLIC_API_URL (env)
 //
-//  All public reads are uncached (`cache: 'no-store'`) — every
-//  request hits the live API so CMS edits are immediately visible,
-//  matching the live data behavior of the admin side.
+//  Public reads use ISR (`next: { revalidate, tags }`) so pages
+//  stay fast at the edge while admin saves invalidate affected
+//  tags immediately via POST /api/revalidate.
 //  Server Components are preserved for SEO.
 //
 //  Graceful fallback: try/catch returns null on error so the
@@ -127,7 +127,7 @@ const RETRY_BACKOFF_MS = 500;
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function apiFetch<T>(path: string, _tags?: CacheTag[]): Promise<T | null> {
+async function apiFetch<T>(path: string, tags?: CacheTag[]): Promise<T | null> {
   for (let retry = 0; retry <= MAX_5XX_RETRIES; retry++) {
     // Abort the request if the backend hangs past the timeout.
     const controller = new AbortController();
@@ -135,9 +135,12 @@ async function apiFetch<T>(path: string, _tags?: CacheTag[]): Promise<T | null> 
 
     try {
       const res = await fetch(`${BASE_URL}${path}`, {
-        // Never cached — read straight from the live API on every request so
-        // CMS edits are immediately visible, matching the live admin behavior.
-        cache: 'no-store',
+        // ISR-cached with tags so public pages serve immediately while admin
+        // saves drop affected tags on demand via POST /api/revalidate.
+        next: {
+          revalidate: REVALIDATE_SECONDS,
+          ...(tags?.length ? { tags } : {}),
+        },
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
       });

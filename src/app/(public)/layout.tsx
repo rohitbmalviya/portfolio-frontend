@@ -11,9 +11,8 @@
 import { Nav } from '@/components/layout/nav';
 import { Footer } from '@/components/layout/footer';
 import { ParticlesBackground } from '@/components/layout/particles-background';
+import { NavigationProgress } from '@/components/layout/navigation-progress';
 import { getNav, getSiteSettings } from '@/lib/api';
-
-export const dynamic = 'force-dynamic';
 
 // Vercel kills a function at its duration limit. The API client allows a 20s
 // timeout to survive a backend cold start, so this route needs headroom above
@@ -31,6 +30,7 @@ export default async function PublicLayout({
 
   return (
     <>
+      <NavigationProgress />
       {/* Constellation background — fixed, behind everything (z-0) */}
       <ParticlesBackground />
 

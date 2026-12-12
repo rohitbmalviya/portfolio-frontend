@@ -30,12 +30,10 @@ function DynamicSimpleIcon({
   size: number | string;
   className?: string;
 }) {
-  const [svg, setSvg] = useState<string | null>(() =>
-    slug ? iconCache.get(slug) ?? null : null,
-  );
-  const [notFound, setNotFound] = useState<boolean>(() =>
-    slug ? iconCache.get(slug) === null : false,
-  );
+  // Always start empty so SSR and initial client hydration produce identical HTML
+  // even if the client's module-level iconCache is already warm.
+  const [svg, setSvg] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState<boolean>(false);
 
   useEffect(() => {
     if (!slug) {
